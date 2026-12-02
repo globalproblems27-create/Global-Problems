@@ -1,0 +1,52 @@
+---
+// A question drawn as a path: one dot per entry. While the question is open,
+// a dashed line leads to an empty gold ring (the synthesis still to come).
+// When it closes, the last dot is the synthesis, filled in gold.
+import { t, type Lang } from '../lib/i18n';
+
+interface Props {
+  count: number;
+  closed: boolean;
+  lang: Lang;
+  labels?: boolean;
+}
+const { count, closed, lang, labels = true } = Astro.props;
+const s = t(lang);
+
+const width = 400;
+const pad = 12;
+const slots = closed ? Math.max(count, 1) : count + 1;
+const xs =
+  slots === 1
+    ? [width / 2]
+    : Array.from({ length: slots }, (_, i) => pad + (i * (width - pad * 2)) / (slots - 1));
+const lastDone = count > 0 ? xs[count - 1] : pad;
+const end = xs[slots - 1];
+const showLabels = labels && slots <= 7;
+const h = showLabels ? 40 : 22;
+const y = 11;
+
+const items = xs.map((x, i) => {
+  const isEnd = i === slots - 1;
+  const text = isEnd ? s.synthesis : `${s.week} ${i + 1}`;
+  const anchor = slots === 1 ? 'middle' : i === 0 ? 'start' : isEnd ? 'end' : 'middle';
+  const lx = slots === 1 ? x : i === 0 ? x - 4 : isEnd ? x + 4 : x;
+  return { x, isEnd, text, anchor, lx };
+});
+const aria = `${count} ${count === 1 ? s.entry : s.entries}${closed ? `, ${s.synthesis.toLowerCase()}` : ''}`;
+---
+<svg class="traj" viewBox={`0 0 ${width} ${h}`} role="img" aria-label={aria}>
+  {count > 1 && <line x1={xs[0]} y1={y} x2={lastDone} y2={y} stroke="#E9ECF2" stroke-width="1.5" opacity=".7" />}
+  {!closed && (
+    <line x1={lastDone} y1={y} x2={end} y2={y} stroke="#E9ECF2" stroke-width="1.5" stroke-dasharray="3 5" opacity=".35" />
+  )}
+  {items.slice(0, count).map((it) =>
+    closed && it.isEnd ? <circle cx={it.x} cy={y} r="6" fill="#E3C16F" /> : <circle cx={it.x} cy={y} r="4.5" fill="#E9ECF2" />,
+  )}
+  {!closed && <circle cx={end} cy={y} r="6" fill="none" stroke="#E3C16F" stroke-width="1.5" />}
+  {showLabels && (
+    <g font-family="Figtree, sans-serif" font-size="10.5" fill="#9AA6BC">
+      {items.map((it) => <text x={it.lx} y={h - 3} text-anchor={it.anchor}>{it.text}</text>)}
+    </g>
+  )}
+</svg>

@@ -1,0 +1,22 @@
+---
+import type { QuestionView } from '../lib/content';
+import { t, areaLabels } from '../lib/i18n';
+
+interface Props {
+  q: QuestionView;
+  showAreas?: boolean;
+  showCount?: boolean;
+}
+const { q, showAreas = true, showCount = false } = Astro.props;
+const s = t(q.lang);
+const n = q.entries.length;
+const areas = areaLabels(q.doc.data.areas, q.lang);
+---
+<div class="state">
+  {q.closed ? <span class="closed">{s.closed}</span> : <span class="open">{s.open}</span>}
+  {q.closed || showCount
+    ? <span>{n} {n === 1 ? s.entry : s.entries}</span>
+    : n > 0 && <span>{s.week} {n}</span>}
+  <span>{q.doc.data.scope === 'local' ? s.local : s.global}</span>
+  {showAreas && areas.length > 0 && <span>{areas.join(', ')}</span>}
+</div>

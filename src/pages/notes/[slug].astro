@@ -1,0 +1,31 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Reader from '../../components/Reader.astro';
+import { loadSite, readingMinutes, excerpt } from '../../lib/content';
+import { t, fmtDate } from '../../lib/i18n';
+
+export async function getStaticPaths() {
+  const { notes } = await loadSite();
+  return notes.map((n) => ({ params: { slug: n.slug }, props: { slug: n.slug } }));
+}
+
+const { slug } = Astro.props;
+const { notes } = await loadSite();
+const n = notes.find((x) => x.slug === slug)!;
+const s = t(n.lang);
+const { Content } = await render(n.doc);
+---
+<Base title={n.title} description={n.doc.data.subtitle ?? excerpt(n.doc.body, 155)} lang={n.lang} type="article" progress>
+  <Reader lang={n.lang}>
+    <a class="crumb" href="/notes/">{s.note}</a>
+    <h1>{n.title}</h1>
+    {n.doc.data.subtitle && <p class="subtitle">{n.doc.data.subtitle}</p>}
+    <div class="meta">
+      <span>{fmtDate(n.date, n.lang)}</span>
+      <span>{readingMinutes(n.doc.body)} {s.minRead}</span>
+    </div>
+    {n.doc.data.cover && <img class="cover" src={n.doc.data.cover} alt="" />}
+    <div class="prose"><Content /></div>
+  </Reader>
+</Base>

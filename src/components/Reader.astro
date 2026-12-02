@@ -1,0 +1,32 @@
+---
+// Shared reading view for entries and notes: the sky calms behind a veil,
+// a thin gold bar at the top shows how much is left.
+interface Props {
+  lang: 'en' | 'es';
+}
+const { lang } = Astro.props;
+---
+<article class="reader" lang={lang}>
+  <div class="reader-in">
+    <slot />
+  </div>
+</article>
+
+<script>
+  const bar = document.getElementById('progress');
+  const article = document.querySelector<HTMLElement>('.reader');
+  if (bar && article) {
+    let ticking = false;
+    const update = () => {
+      const rect = article.getBoundingClientRect();
+      const total = rect.height - window.innerHeight;
+      const done = total > 0 ? Math.min(Math.max(-rect.top / total, 0), 1) : 1;
+      bar.style.transform = `scaleX(${done})`;
+      ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  }
+</script>

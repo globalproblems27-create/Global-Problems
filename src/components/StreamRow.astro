@@ -1,0 +1,21 @@
+---
+import type { EntryView, NoteView } from '../lib/content';
+import { t, fmtDate } from '../lib/i18n';
+
+interface Props {
+  item: EntryView | NoteView;
+}
+const { item } = Astro.props;
+const s = t(item.lang);
+let ctx = s.note;
+let syn = false;
+if (item.kind === 'entry') {
+  syn = item.isSynthesis;
+  ctx = syn ? `${s.synthesis}` : `${item.question.title}, ${s.week.toLowerCase()} ${item.week}`;
+}
+---
+<a class="s-row" href={item.url} lang={item.lang}>
+  <span class="s-date">{fmtDate(item.date, item.lang, 'short')}</span>
+  <span class="s-title">{item.title}</span>
+  <span class:list={['s-ctx', { syn }]}>{ctx.length > 48 ? ctx.slice(0, ctx.lastIndexOf(' ', 46)) + '…' : ctx}</span>
+</a>

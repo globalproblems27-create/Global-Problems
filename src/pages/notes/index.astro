@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import StreamRow from '../../components/StreamRow.astro';
+import { loadSite } from '../../lib/content';
+
+const { notes } = await loadSite();
+---
+<Base title="Notes" description="Short thoughts that don't belong to a question yet.">
+  <div class="view-intro">
+    <h1>Notes</h1>
+    <p>Short thoughts, readings and ideas that don't belong to a question yet. Some of them become the next one.</p>
+  </div>
+  {notes.length === 0
+    ? <p class="empty">No notes yet. Loose ideas will show up here.</p>
+    : <div class="stream">{notes.map((n) => <StreamRow item={n} />)}</div>}
+</Base>

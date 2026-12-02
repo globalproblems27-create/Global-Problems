@@ -1,0 +1,39 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { loadSite } from '../lib/content';
+import { fmtDate } from '../lib/i18n';
+
+const page = await getEntry('pages', 'about');
+const rendered = page ? await render(page) : undefined;
+const Content = rendered?.Content;
+const { questions, entries } = await loadSite();
+const syntheses = questions.filter((q) => q.closed).length;
+const first = entries.length ? entries[entries.length - 1].date : undefined;
+const since = first ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first) : undefined;
+---
+<Base title={page?.data.title ?? 'About'} description={`Who ${site.author} is and why ${site.name} exists.`}>
+  <div class="view-intro"><h1>{page?.data.title ?? 'About'}</h1></div>
+  <div class="about">
+    <div class="prose">{Content && <Content />}</div>
+    <aside class="side">
+      <div class="stats">
+        <div><b>{questions.length}</b><span>{questions.length === 1 ? 'question' : 'questions'}</span></div>
+        <div><b>{entries.length}</b><span>{entries.length === 1 ? 'entry' : 'entries'}</span></div>
+        <div><b>{syntheses}</b><span>{syntheses === 1 ? 'synthesis' : 'syntheses'}</span></div>
+      </div>
+      <p>{since ? `Writing every week since ${since}.` : 'The first entry is on its way.'}</p>
+      {site.email && (
+        <div style="display:grid;gap:6px">
+          <h2>Write to me</h2>
+          <span class="addr">{site.email}</span>
+        </div>
+      )}
+      <div style="display:grid;gap:6px">
+        <h2>Follow along</h2>
+        <p>New entries every week. <a href="/rss.xml">Subscribe with RSS</a>.</p>
+      </div>
+    </aside>
+  </div>
+</Base>

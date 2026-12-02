@@ -1,0 +1,75 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import QuestionState from '../../components/QuestionState.astro';
+import { loadSite, excerpt } from '../../lib/content';
+import { t, fmtDate } from '../../lib/i18n';
+
+export async function getStaticPaths() {
+  const { questions } = await loadSite();
+  return questions.map((q) => ({ params: { slug: q.slug }, props: { slug: q.slug } }));
+}
+
+const { slug } = Astro.props;
+const { questions } = await loadSite();
+const q = questions.find((x) => x.slug === slug)!;
+const s = t(q.lang);
+const { Content } = await render(q.doc);
+const related = questions
+  .filter((x) => x.slug !== q.slug && x.doc.data.areas.some((a) => q.doc.data.areas.includes(a)))
+  .slice(0, 2);
+const preview = (body?: string, sub?: string) => sub ?? excerpt(body, 160);
+---
+<Base title={q.title} description={q.doc.data.summary ?? excerpt(q.doc.body, 155)} lang={q.lang}>
+  <header class="qhead">
+    <QuestionState q={q} showAreas={true} showCount={true} />
+    <h1>{q.title}</h1>
+    <p class="state"><span>{s.opened} {fmtDate(q.doc.data.opened, q.lang)}</span></p>
+    {q.doc.body?.trim() && <div class="why prose"><Content /></div>}
+  </header>
+
+  {q.closed && q.synthesis && (
+    <a class="syn-card" href={q.synthesis.url}>
+      <span class="lbl">{s.readSynthesis}</span>
+      <h2>{q.synthesis.title}</h2>
+      <p>{preview(q.synthesis.doc.body, q.synthesis.doc.data.subtitle)}</p>
+    </a>
+  )}
+
+  <div class="timeline">
+    {q.entries.map((e) => (
+      <a class:list={['tl-item', { 'is-syn': e.isSynthesis }]} href={e.url}>
+        <span class="tl-dot"></span>
+        <div class="tl-when"><b>{e.isSynthesis ? s.synthesis : `${s.week} ${e.week}`}</b>{fmtDate(e.date, q.lang, 'short')}</div>
+        <div class="tl-body">
+          <h3>{e.title}</h3>
+          <p>{preview(e.doc.body, e.doc.data.subtitle)}</p>
+        </div>
+      </a>
+    ))}
+    {!q.closed && (
+      <div class="tl-item future">
+        <span class="tl-dot"></span>
+        <div class="tl-when"><b>{s.synthesis}</b></div>
+        <div class="tl-body">
+          <h3 style="color: var(--dim)">{s.stillExploring}</h3>
+          <p>{s.stillExploringText}</p>
+        </div>
+      </div>
+    )}
+  </div>
+
+  {related.length > 0 && (
+    <section class="related">
+      <h2>{s.related}</h2>
+      <div class="rel">
+        {related.map((r) => (
+          <a href={r.url} lang={r.lang}>
+            <QuestionState q={r} showAreas={false} />
+            <h3>{r.title}</h3>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+</Base>

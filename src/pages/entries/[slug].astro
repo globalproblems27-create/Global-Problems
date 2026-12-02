@@ -1,0 +1,43 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Reader from '../../components/Reader.astro';
+import { loadSite, readingMinutes, excerpt } from '../../lib/content';
+import { t, fmtDate } from '../../lib/i18n';
+
+export async function getStaticPaths() {
+  const { entries } = await loadSite();
+  return entries.map((e) => ({ params: { slug: e.slug }, props: { slug: e.slug } }));
+}
+
+const { slug } = Astro.props;
+const { entries } = await loadSite();
+const e = entries.find((x) => x.slug === slug)!;
+const q = e.question;
+const s = t(e.lang);
+const { Content } = await render(e.doc);
+const i = q.entries.indexOf(e);
+const prev = i > 0 ? q.entries[i - 1] : undefined;
+const next = i < q.entries.length - 1 ? q.entries[i + 1] : undefined;
+const stepLabel = (x: typeof e) => (x.isSynthesis ? s.synthesis : `${s.week} ${x.week}`);
+---
+<Base title={e.title} description={e.doc.data.subtitle ?? excerpt(e.doc.body, 155)} lang={e.lang} type="article" progress>
+  <Reader lang={e.lang}>
+    <a class="crumb" href={q.url}>{q.title} / {stepLabel(e)}</a>
+    <h1>{e.title}</h1>
+    {e.doc.data.subtitle && <p class="subtitle">{e.doc.data.subtitle}</p>}
+    <div class="meta">
+      <span>{fmtDate(e.date, e.lang)}</span>
+      <span>{readingMinutes(e.doc.body)} {s.minRead}</span>
+      {e.isSynthesis && <span class="syn">{s.synthesis}</span>}
+    </div>
+    {e.doc.data.cover && <img class="cover" src={e.doc.data.cover} alt="" />}
+    <div class="prose"><Content /></div>
+    <nav class="pn" aria-label={s.backTo}>
+      {prev && <a href={prev.url}><span>{s.previous}: {stepLabel(prev)}</span><b>{prev.title}</b></a>}
+      {next
+        ? <a class="nx" href={next.url}><span>{s.next}: {stepLabel(next)}</span><b>{next.title}</b></a>
+        : <a class="nx" href={q.url}><span>{s.backTo}</span><b>{q.title}</b></a>}
+    </nav>
+  </Reader>
+</Base>

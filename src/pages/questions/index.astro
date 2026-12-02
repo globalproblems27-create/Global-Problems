@@ -1,0 +1,85 @@
+---
+import Base from '../../layouts/Base.astro';
+import Trajectory from '../../components/Trajectory.astro';
+import QuestionState from '../../components/QuestionState.astro';
+import { loadSite, excerpt } from '../../lib/content';
+import { AREAS, t } from '../../lib/i18n';
+
+const { questions } = await loadSite();
+const used = new Set(questions.flatMap((q) => q.doc.data.areas));
+const areaChips = Object.entries(AREAS).filter(([key]) => used.has(key));
+---
+<Base title="Questions" description="Every question explored on Global Problems, open and closed.">
+  <div class="view-intro">
+    <h1>Questions</h1>
+    <p>Everything I'm exploring. Each question stays open for a few weeks, gets one entry a week, and closes with a synthesis of what I learned.</p>
+  </div>
+
+  {questions.length === 0 ? (
+    <p class="empty">No questions yet. The first one opens soon.</p>
+  ) : (
+    <>
+      {questions.length > 3 && (
+        <div class="filters" role="group" aria-label="Filter questions">
+          <div class="fgroup" data-key="state"><span>Status</span>
+            <button class="chip" aria-pressed="true" data-v="all">All</button>
+            <button class="chip" aria-pressed="false" data-v="open">Open</button>
+            <button class="chip" aria-pressed="false" data-v="closed">Closed</button>
+          </div>
+          <div class="fgroup" data-key="scope"><span>Scope</span>
+            <button class="chip" aria-pressed="true" data-v="all">All</button>
+            <button class="chip" aria-pressed="false" data-v="global">Global</button>
+            <button class="chip" aria-pressed="false" data-v="local">Local</button>
+          </div>
+          {areaChips.length > 1 && (
+            <div class="fgroup" data-key="area"><span>Area</span>
+              <button class="chip" aria-pressed="true" data-v="all">All</button>
+              {areaChips.map(([key, label]) => <button class="chip" aria-pressed="false" data-v={key}>{label.en}</button>)}
+            </div>
+          )}
+        </div>
+      )}
+      <div class="qlist" id="qlist">
+        {questions.map((q) => (
+          <a class="qrow" href={q.url} lang={q.lang} data-state={q.closed ? 'closed' : 'open'} data-scope={q.doc.data.scope} data-areas={q.doc.data.areas.join(' ')}>
+            <div class="txt">
+              <QuestionState q={q} />
+              <h2>{q.title}</h2>
+              {q.closed && q.synthesis
+                ? <p class="sum">{t(q.lang).synthesis}: {q.synthesis.doc.data.subtitle ?? excerpt(q.synthesis.doc.body, 140)}</p>
+                : (q.doc.data.summary || q.doc.body) && <p class="sum">{q.doc.data.summary ?? excerpt(q.doc.body, 140)}</p>}
+            </div>
+            <Trajectory count={q.entries.length} closed={q.closed} lang={q.lang} labels={false} />
+          </a>
+        ))}
+      </div>
+      <p class="empty" id="qempty" hidden>No questions match these filters yet. Try another status, scope or area.</p>
+    </>
+  )}
+</Base>
+
+<script>
+  const f: Record<string, string> = { state: 'all', scope: 'all', area: 'all' };
+  const rows = [...document.querySelectorAll<HTMLElement>('#qlist .qrow')];
+  const empty = document.getElementById('qempty');
+  document.querySelectorAll<HTMLElement>('.fgroup').forEach((g) => {
+    const key = g.dataset.key!;
+    g.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        g.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', 'false'));
+        chip.setAttribute('aria-pressed', 'true');
+        f[key] = chip.dataset.v!;
+        let shown = 0;
+        for (const r of rows) {
+          const ok =
+            (f.state === 'all' || r.dataset.state === f.state) &&
+            (f.scope === 'all' || r.dataset.scope === f.scope) &&
+            (f.area === 'all' || (r.dataset.areas ?? '').split(' ').includes(f.area));
+          r.hidden = !ok;
+          if (ok) shown++;
+        }
+        if (empty) empty.hidden = shown > 0;
+      });
+    });
+  });
+</script>

@@ -1,0 +1,234 @@
+# Publishing form for Global Problems (Pages CMS, app.pagescms.org).
+# Each item below becomes a section in the editor's sidebar.
+
+media:
+  input: public/images
+  output: /images
+
+content:
+  - name: entries
+    label: Entries
+    type: collection
+    path: src/content/entries
+    filename: "{year}-{month}-{day}-{primary}.md"
+    create:
+      label: New entry
+    view:
+      fields: [title, question, date, synthesis, draft]
+      primary: title
+      sort: [date, title]
+      search: [title]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: question
+        label: Question
+        description: The question this entry moves forward. For a loose idea, use Notes instead.
+        type: reference
+        required: true
+        options:
+          collection: questions
+          value: "{path}"
+          label: "{primary}"
+          search: title
+      - name: date
+        label: Date
+        description: Today by default. The week number is calculated from the order of the dates.
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: subtitle
+        label: Subtitle (optional)
+        description: One line under the title. It is also the preview text in lists and in search results.
+        type: string
+      - name: body
+        label: Text
+        type: rich-text
+      - name: synthesis
+        label: This entry closes the question (synthesis)
+        description: Turn on for the last entry of a question. The question shows as closed and this entry goes to the top of its page.
+        type: boolean
+        default: false
+      - name: cover
+        label: Cover image (optional)
+        type: image
+      - name: language
+        label: Language (optional)
+        description: Leave empty to use the language of the question.
+        type: select
+        options:
+          values:
+            - value: en
+              label: English
+            - value: es
+              label: Español
+      - name: draft
+        label: Draft
+        description: While on, the entry is saved but not shown on the site.
+        type: boolean
+        default: false
+
+  - name: questions
+    label: Questions
+    type: collection
+    path: src/content/questions
+    filename: "{primary}.md"
+    create:
+      label: Open a new question
+    view:
+      fields: [title, scope, opened, draft]
+      primary: title
+      sort: [opened, title]
+      default:
+        sort: opened
+        order: desc
+    fields:
+      - name: title
+        label: Question
+        description: Write it as a question you can't answer yet.
+        type: string
+        required: true
+      - name: summary
+        label: One-line summary (optional)
+        description: Shown on cards. If empty, the start of the text below is used.
+        type: string
+      - name: body
+        label: Why this question matters to me
+        type: rich-text
+      - name: scope
+        label: Scope
+        type: select
+        default: global
+        options:
+          values:
+            - value: global
+              label: Global
+            - value: local
+              label: Local
+      - name: areas
+        label: Areas
+        type: select
+        options:
+          multiple: true
+          values:
+            - value: ai
+              label: AI
+            - value: engineering
+              label: Engineering
+            - value: psychology
+              label: Psychology
+            - value: game-theory
+              label: Game theory
+            - value: politics
+              label: Politics
+      - name: language
+        label: Language
+        description: Entries of this question use it unless they say otherwise.
+        type: select
+        default: en
+        options:
+          values:
+            - value: en
+              label: English
+            - value: es
+              label: Español
+      - name: opened
+        label: Opened on
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: draft
+        label: Draft
+        description: While on, the question is saved but not shown on the site.
+        type: boolean
+        default: false
+
+  - name: notes
+    label: Notes
+    type: collection
+    path: src/content/notes
+    filename: "{year}-{month}-{day}-{primary}.md"
+    create:
+      label: New note
+    view:
+      fields: [title, date, draft]
+      primary: title
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: date
+        label: Date
+        type: date
+        options:
+          format: yyyy-MM-dd
+      - name: subtitle
+        label: Subtitle (optional)
+        type: string
+      - name: body
+        label: Text
+        type: rich-text
+      - name: cover
+        label: Cover image (optional)
+        type: image
+      - name: language
+        label: Language
+        type: select
+        default: en
+        options:
+          values:
+            - value: en
+              label: English
+            - value: es
+              label: Español
+      - name: draft
+        label: Draft
+        type: boolean
+        default: false
+
+  - name: about
+    label: About page
+    type: file
+    path: src/content/pages/about.md
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: body
+        label: Text
+        type: rich-text
+
+  - name: settings
+    label: Site settings
+    type: file
+    path: src/data/site.json
+    fields:
+      - name: name
+        label: Site name
+        type: string
+        required: true
+      - name: tagline
+        label: Tagline
+        type: string
+      - name: intro
+        label: Short intro on the home page
+        type: text
+      - name: author
+        label: Author
+        type: string
+      - name: description
+        label: Description for search engines and link previews
+        type: text
+      - name: email
+        label: Contact email (optional, shown on About)
+        type: string

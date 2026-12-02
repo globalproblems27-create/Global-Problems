@@ -1,0 +1,108 @@
+---
+import '../styles/global.css';
+import site from '../data/site.json';
+import { loadSite } from '../lib/content';
+import { t } from '../lib/i18n';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: 'en' | 'es';
+  type?: 'website' | 'article';
+  progress?: boolean;
+}
+const { title, description = site.description, lang = 'en', type = 'website', progress = false } = Astro.props;
+const fullTitle = title ? `${title} | ${site.name}` : `${site.name}: ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+const { questions } = await loadSite();
+const openQs = questions.filter((q) => !q.closed).slice(0, 3);
+const isCurrent = (p: string) => (path.startsWith(p) ? 'page' : undefined);
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+    <meta name="theme-color" content="#0C1628" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    {progress && <div class="progress" id="progress" aria-hidden="true"></div>}
+    <div class="page">
+      <div class="wrap">
+        <header class="site-head">
+          <a class="wordmark" href="/">{site.name}</a>
+          <nav class="nav" aria-label="Main">
+            <span class="nav-links">
+              <a href="/questions/" aria-current={isCurrent('/questions')}>Questions</a>
+              <a href="/notes/" aria-current={isCurrent('/notes')}>Notes</a>
+              <a href="/about/" aria-current={isCurrent('/about')}>About</a>
+            </span>
+            <button class="menu-btn" id="openMenu" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false"><i aria-hidden="true"></i>Menu</button>
+          </nav>
+        </header>
+      </div>
+      <main id="main" class="wrap">
+        <slot />
+      </main>
+      <div class="wrap">
+        <footer class="site-foot">
+          <span>{site.name}, by {site.author}</span>
+          <nav aria-label="Footer">
+            <a href="/questions/">Questions</a>
+            <a href="/about/">About</a>
+            <a href="/rss.xml">RSS</a>
+          </nav>
+        </footer>
+      </div>
+    </div>
+
+    <div class="overlay" id="menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+      <div class="ov-in">
+        <div class="ov-top">
+          <a class="wordmark" href="/">{site.name}</a>
+          <button class="menu-btn" id="closeMenu">Close</button>
+        </div>
+        <div class="ov-name" aria-hidden="true">{site.name.split(' ').map((w, i) => (i === 0 ? w : [<br />, w]))}</div>
+        <div class="ov-grid">
+          <nav class="ov-links" aria-label="Sections">
+            <a class="ov-link" href="/"><b>Home</b><span>{site.tagline}</span></a>
+            <a class="ov-link" href="/questions/"><b>Questions</b><span>Everything I'm exploring, open and closed</span></a>
+            <a class="ov-link" href="/notes/"><b>Notes</b><span>Short thoughts that don't belong to a question yet</span></a>
+            <a class="ov-link" href="/about/"><b>About</b><span>Who I am and why this exists</span></a>
+          </nav>
+          {openQs.length > 0 && (
+            <div class="ov-side">
+              <h2>Open right now</h2>
+              {openQs.map((q) => (
+                <a href={q.url} lang={q.lang}>
+                  <b>{q.title}</b>
+                  <span class="state"><span class="open">{t(q.lang).week} {Math.max(q.entries.length, 1)}</span><span>{q.doc.data.scope === 'local' ? t(q.lang).local : t(q.lang).global}</span></span>
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+
+    <script src="../scripts/sky.js"></script>
+    <script src="../scripts/menu.js"></script>
+  </body>
+</html>

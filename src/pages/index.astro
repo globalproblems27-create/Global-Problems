@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import Trajectory from '../components/Trajectory.astro';
+import QuestionState from '../components/QuestionState.astro';
+import StreamRow from '../components/StreamRow.astro';
+import site from '../data/site.json';
+import { loadSite, excerpt } from '../lib/content';
+
+const { questions, stream } = await loadSite();
+const open = questions.filter((q) => !q.closed).slice(0, 4);
+const recent = stream.slice(0, 8);
+---
+<Base>
+  <section class="hero">
+    <h1>{site.name}</h1>
+    <p class="tagline">{site.tagline}</p>
+    <p class="byline">{site.intro}</p>
+  </section>
+
+  <section aria-labelledby="now-t">
+    <h2 class="section-title" id="now-t">Currently exploring</h2>
+    {open.length === 0 ? (
+      <p class="empty">The first question opens soon. Each one gets a new entry every week until it closes with a synthesis.</p>
+    ) : (
+      <div class:list={['now', { single: open.length === 1 }]}>
+        {open.map((q) => (
+          <a class="q-card" href={q.url} lang={q.lang}>
+            <QuestionState q={q} />
+            <h3>{q.title}</h3>
+            <Trajectory count={q.entries.length} closed={false} lang={q.lang} />
+            {(q.doc.data.summary || q.doc.body) && <p>{q.doc.data.summary ?? excerpt(q.doc.body, 140)}</p>}
+          </a>
+        ))}
+      </div>
+    )}
+  </section>
+
+  {recent.length > 0 && (
+    <section class="block" aria-labelledby="recent-t">
+      <h2 class="section-title" id="recent-t">Recent entries</h2>
+      <div class="stream">
+        {recent.map((item) => <StreamRow item={item} />)}
+      </div>
+      <p class="follow">New entries every week. Follow along with <a href="/rss.xml">RSS</a>.</p>
+    </section>
+  )}
+</Base>
